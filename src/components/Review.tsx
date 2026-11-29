@@ -43,16 +43,9 @@ export default function Review({
   const [saveError, setSaveError] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const [hinted, setHinted] = useState(true);
+  const [started, setStarted] = useState(false);
   const busy = useRef(false);
   const photoRef = useRef<HTMLElement>(null);
-
-  // First-time visitors get one line telling them what to say.
-  useEffect(() => {
-    try {
-      setHinted(localStorage.getItem("pothi.hinted") === "1");
-    } catch {}
-  }, []);
 
   // Keep the photo roughly in step with the paragraph being checked.
   useEffect(() => {
@@ -267,13 +260,19 @@ export default function Review({
   const uncertainKeys = new Set(text.uncertain.map(looseKey));
   const listening = voice.state === "listening";
 
+  /** "काम शुरू करें": say what this page needs, then listen. Browsers only allow speech after a tap, so this runs on one. */
+  function startWork() {
+    setStarted(true);
+    const n = text.uncertain.length;
+    const which = page.pageNo ? `पन्ना ${page.pageNo}` : "यह पन्ना";
+    const doubt = n === 0 ? "किसी शब्द पर शक नहीं है" : n === 1 ? "एक शब्द पर शक है" : `${n} शब्दों पर शक है`;
+    const summary = `${which} तैयार है, ${doubt}। बोलिए।`;
+    setSaid(summary);
+    voice.beginWith(summary);
+  }
+
   function toggleMic() {
-    if (!hinted) {
-      setHinted(true);
-      try {
-        localStorage.setItem("pothi.hinted", "1");
-      } catch {}
-    }
+    if (!started) return startWork();
     if (voice.active()) voice.stop();
     else voice.begin();
   }
@@ -307,7 +306,11 @@ export default function Review({
           {page.title && <h2>{page.title}</h2>}
           {text.paras.length === 0 && <p className="muted">इस पन्ने पर अभी कोई लिखावट नहीं है।</p>}
           {text.paras.map((p, i) => (
-            <div key={i} className={`para ${focus === i ? "focus" : ""}`} onClick={() => setFocus(i)}>
+            <div
+              key={i}
+              className={`para ${focus === i ? "focus" : ""} ${pending?.kind === "confirm" && pending.result.para === i ? "doomed" : ""}`}
+              onClick={() => setFocus(i)}
+            >
               <span className="pno">{i + 1}</span>
               <p>
                 <Words text={p} glow={glow?.para === i ? glow.word : ""} uncertain={uncertainKeys} choose={pending?.kind === "choose" && pending.para === i ? pending.candidates : []} />
@@ -324,7 +327,7 @@ export default function Review({
           <div className="ask">
             {pending.kind === "confirm" ? (
               <>
-                <button className="btn big ok" onClick={() => void act({ type: "yes" })}>✓ हाँ</button>
+                <button className="btn big danger" onClick={() => void act({ type: "yes" })}>✓ हाँ, हटाओ</button>
                 <button className="btn big" onClick={() => void act({ type: "no" })}>✗ नहीं</button>
               </>
             ) : (
@@ -349,9 +352,12 @@ export default function Review({
             {!aiKey && <p className="muted">AI key not set: ऊपर दिए वाक्य चलते हैं; खुली भाषा के आदेशों के लिए key चाहिए।</p>}
           </div>
         )}
-        {!hinted && !showHelp && !pending && (
-          <div className="hint">
-            माइक दबाइए और कहिए: <b>पैराग्राफ एक</b>
+        {!started && !pending && (
+          <div className="startwork">
+            <button className="btn big ok" onClick={startWork}>
+              ▶ काम शुरू करें
+            </button>
+            <span className="hint">फिर कहिए, जैसे: <b>पैराग्राफ एक</b></span>
           </div>
         )}
         <div className="voicerow">

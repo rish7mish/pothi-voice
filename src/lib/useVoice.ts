@@ -138,6 +138,15 @@ export function useVoice(onHeard: (h: Heard) => void, lang = "hi-IN") {
     setState("off");
   }, []);
 
+  /** Says something first, then starts listening (and keeps looping), all from one tap. */
+  const beginWith = useCallback(
+    (text: string) => {
+      loop.current = true;
+      void speak(text);
+    },
+    [speak],
+  );
+
   /** Call after handling a command that has no spoken reply, to keep listening. */
   const listenAgain = useCallback(() => {
     if (loop.current && !speaking.current) start();
@@ -145,5 +154,5 @@ export function useVoice(onHeard: (h: Heard) => void, lang = "hi-IN") {
 
   useEffect(() => () => stop(), [stop]);
 
-  return { state, interim, begin, stop, speak, listenAgain, active: () => loop.current };
+  return { state, interim, begin, beginWith, stop, speak, listenAgain, active: () => loop.current };
 }

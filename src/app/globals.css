@@ -16,6 +16,7 @@
   --warn: #8a5a00;
   --warn-bg: #fdf3d6;
   --bad: #b3261e;
+  --bad-bg: #fde8e6;
   --ui: "Noto Sans Devanagari", "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
   --serif: "Noto Serif Devanagari", "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif;
 }
@@ -37,6 +38,7 @@
     --warn: #f0c56b;
     --warn-bg: #352c12;
     --bad: #ff8b7f;
+    --bad-bg: #4a1a16;
   }
 }
 * { box-sizing: border-box; }
@@ -56,6 +58,8 @@ h1, h2, h3 { line-height: 1.25; font-weight: 600; }
 .btn.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
 .btn.ok:hover { background: var(--ok); filter: brightness(1.06); }
 .btn.big { font-size: 20px; padding: 12px 24px; }
+.btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+.btn.danger:hover { background: var(--bad); filter: brightness(1.06); }
 .chip { display: inline-block; font-size: 15px; padding: 2px 10px; border-radius: 999px; background: var(--line); margin-left: 8px; }
 .chip.ok, .chip.done { background: var(--ok-bg); color: var(--ok); }
 .chip.ready, .chip.waiting, .chip.warn { background: var(--warn-bg); color: var(--warn); }
@@ -143,6 +147,9 @@ mark.pick { background: var(--panel); outline: 1.5px solid var(--ink); }
 mark.pick sup { font-weight: 700; padding-left: 2px; }
 .note { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); font-size: 17px; }
 .note.live { border: 1px dashed var(--ok); }
+/* A paragraph about to be deleted waits in red until "हाँ". */
+.para.doomed { background: var(--bad-bg); border-color: var(--bad); }
+.para.doomed p { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 1px; }
 
 .zoom {
   position: fixed; inset: 0; z-index: 50; background: rgba(10,10,10,.92); overflow: auto; touch-action: pinch-zoom;
@@ -197,7 +204,8 @@ mark.pick sup { font-weight: 700; padding-left: 2px; }
 }
 .iconbtn.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .ask { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; max-width: 1100px; margin: 0 auto 10px; }
-.hint { max-width: 1100px; margin: 0 auto 8px; font-size: 15px; color: var(--muted); }
+.startwork { display: flex; align-items: center; justify-content: center; gap: 8px 16px; flex-wrap: wrap; max-width: 1100px; margin: 0 auto 10px; }
+.hint { font-size: 15px; color: var(--muted); }
 .hint b { color: var(--ink); font-weight: 600; }
 .helpcard { max-width: 1100px; margin: 0 auto 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 16px; }
 .helpcard .t { font-size: 14px; color: var(--muted); }
