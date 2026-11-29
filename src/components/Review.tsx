@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCommand } from "@/lib/commands";
 import { addNote, applyAction, type EditResult } from "@/lib/edit";
 import { looseKey } from "@/lib/hindi";
@@ -41,7 +41,33 @@ export default function Review({
   const [glow, setGlow] = useState<Glow>(null);
   const [status, setStatus] = useState(page.status);
   const [saveError, setSaveError] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+  const [hinted, setHinted] = useState(true);
   const busy = useRef(false);
+  const photoRef = useRef<HTMLElement>(null);
+
+  // First-time visitors get one line telling them what to say.
+  useEffect(() => {
+    try {
+      setHinted(localStorage.getItem("pothi.hinted") === "1");
+    } catch {}
+  }, []);
+
+  // Keep the photo roughly in step with the paragraph being checked.
+  useEffect(() => {
+    const el = photoRef.current;
+    if (!el || focus === null || el.scrollHeight <= el.clientHeight) return;
+    const share = text.paras.length > 1 ? focus / (text.paras.length - 1) : 0;
+    el.scrollTo({ top: share * (el.scrollHeight - el.clientHeight) });
+  }, [focus, text.paras.length]);
+
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setZoom(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoom]);
 
   const save = useCallback(
     async (patch: Partial<Page>) => {
@@ -229,6 +255,7 @@ export default function Review({
         }
       }
       if (!action) {
+        setShowHelp(true);
         return void reply(aiKey ? "समझ नहीं आया, फिर से बोलिए" : "समझ नहीं आया। ऐसे बोलिए: करोणो की जगह करोड़ों लिखो");
       }
       await act(action);
@@ -239,6 +266,17 @@ export default function Review({
 
   const uncertainKeys = new Set(text.uncertain.map(looseKey));
   const listening = voice.state === "listening";
+
+  function toggleMic() {
+    if (!hinted) {
+      setHinted(true);
+      try {
+        localStorage.setItem("pothi.hinted", "1");
+      } catch {}
+    }
+    if (voice.active()) voice.stop();
+    else voice.begin();
+  }
 
   return (
     <main className="review">
@@ -255,11 +293,14 @@ export default function Review({
         </div>
       </header>
 
-      <div className="rbody">
+      <div className={`rbody ${page.image ? "" : "solo"}`}>
         {page.image && (
-          <figure className="photo">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={page.image} alt="कॉपी के पन्ने की फोटो" />
+          <figure className="photo" ref={photoRef}>
+            <button type="button" onClick={() => setZoom(true)} aria-label="फोटो बड़ी करके देखें">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={page.image} alt="कॉपी के पन्ने की फोटो" />
+              <span className="zoomtag">⤢ बड़ा देखें</span>
+            </button>
           </figure>
         )}
         <section className="text">
@@ -295,15 +336,33 @@ export default function Review({
             )}
           </div>
         )}
+        {showHelp && (
+          <div className="helpcard" id="voice-help">
+            <div className="t">ऐसे बोलिए</div>
+            <ul>
+              <li>पैराग्राफ एक</li>
+              <li>करोणो की जगह करोड़ों लिखो</li>
+              <li>छठे पैराग्राफ का आखिरी वाक्य हटाओ</li>
+              <li>इसका अर्थ जोड़ो … बस</li>
+              <li>पढ़कर सुनाओ · वापस करो · अगला पन्ना · पूरा हुआ</li>
+            </ul>
+            {!aiKey && <p className="muted">AI key not set: ऊपर दिए वाक्य चलते हैं; खुली भाषा के आदेशों के लिए key चाहिए।</p>}
+          </div>
+        )}
+        {!hinted && !showHelp && !pending && (
+          <div className="hint">
+            माइक दबाइए और कहिए: <b>पैराग्राफ एक</b>
+          </div>
+        )}
         <div className="voicerow">
           <button
             className={`mic ${listening ? "on" : ""} ${voice.state === "speaking" ? "talk" : ""}`}
-            onClick={() => (voice.active() ? voice.stop() : voice.begin())}
+            onClick={toggleMic}
             aria-label={voice.active() ? "माइक बंद करें" : "माइक चालू करें"}
           >
-            {voice.state === "speaking" ? "🔊" : "🎙"}
+            {listening ? <Wave /> : voice.state === "speaking" ? <SpeakerIcon /> : <MicIcon />}
           </button>
-          <div className="heard">
+          <div className="heard" aria-live="polite">
             <div className="label">
               {voice.state === "unsupported"
                 ? "इस ब्राउज़र में आवाज़ नहीं चलती। Chrome खोलिए।"
@@ -315,33 +374,62 @@ export default function Review({
                     ? "बोल रहे हैं…"
                     : "माइक दबाइए और बोलिए"}
             </div>
-            <div className="line">
-              <span className="muted">सुना:</span> {voice.interim || heard || "—"}
-            </div>
-            {said && (
-              <div className="line">
-                <span className="muted">ऐप:</span> {said}
-              </div>
-            )}
+            {said ? <div className="said">{said}</div> : null}
+            <div className="line">सुना: {voice.interim || heard || "—"}</div>
             {saveError && <div className="line warn">सेव नहीं हुआ, नेटवर्क देखिए। बदलाव इसी स्क्रीन पर हैं।</div>}
           </div>
           <div className="side">
-            <button className="btn" disabled={!history.length} onClick={() => void act({ type: "undo" })}>↶ वापस</button>
+            <button
+              className={`iconbtn ${showHelp ? "on" : ""}`}
+              onClick={() => setShowHelp((s) => !s)}
+              aria-expanded={showHelp}
+              aria-controls="voice-help"
+              aria-label="क्या बोल सकते हैं?"
+            >
+              ?
+            </button>
+            <button className="btn" disabled={!history.length} onClick={() => void act({ type: "undo" })} aria-label="वापस करें">
+              ↶<span className="bl"> वापस</span>
+            </button>
             <button className="btn ok" onClick={() => void act({ type: "done" })}>✓ पूरा</button>
           </div>
         </div>
-        <details className="help">
-          <summary>क्या बोल सकते हैं?</summary>
-          <ul>
-            <li>करोणो की जगह करोड़ों लिखो</li>
-            <li>छठे पैराग्राफ का आखिरी वाक्य हटाओ</li>
-            <li>पैराग्राफ चार · इसका अर्थ जोड़ो … बस</li>
-            <li>पढ़कर सुनाओ · वापस करो · अगला पन्ना · पूरा हुआ</li>
-          </ul>
-          {!aiKey && <p className="muted">AI key not set: ऊपर दिए वाक्य चलते हैं; खुली भाषा के आदेशों के लिए key चाहिए।</p>}
-        </details>
       </footer>
+
+      {zoom && page.image && (
+        <div className="zoom" role="dialog" aria-label="कॉपी के पन्ने की फोटो" onClick={() => setZoom(false)}>
+          <button className="close" onClick={() => setZoom(false)} aria-label="बंद करें">✕</button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={page.image} alt="कॉपी के पन्ने की फोटो" />
+        </div>
+      )}
     </main>
+  );
+}
+
+function MicIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </svg>
+  );
+}
+
+function SpeakerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 9h4l5-4v14l-5-4H4z" />
+      <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+    </svg>
+  );
+}
+
+function Wave() {
+  return (
+    <span className="wave" aria-hidden="true">
+      <i /><i /><i /><i /><i />
+    </span>
   );
 }
 
