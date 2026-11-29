@@ -1,0 +1,16 @@
+services:
+  pothi:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Optional. Without a key the app still starts; reading new photos shows "key not set".
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      DATA_DIR: /data
+    volumes:
+      - pothi-data:/data
+    restart: unless-stopped
+
+volumes:
+  pothi-data:

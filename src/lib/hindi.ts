@@ -73,7 +73,7 @@ export function closestWords(text: string, target: string, limit = 3): string[] 
     scored.set(w, d);
   }
   return [...scored.entries()]
-    .filter(([, d]) => d <= 0.6)
+    .filter(([, d]) => d <= 0.5)
     .sort((a, b) => a[1] - b[1])
     .slice(0, limit)
     .map(([w]) => w);
