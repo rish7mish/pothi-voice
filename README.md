@@ -34,6 +34,8 @@ Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` to enable:
 - reading **new** photographed pages (without a key the photo is saved and the page shows "key not set"), and
 - understanding **free-form** spoken instructions the built-in command reader doesn't know.
 
+Docker Compose also picks up `ANTHROPIC_API_KEY` from your shell, so if it is already exported the keyed features turn on without a `.env`. To try the no-key path, run `env -u ANTHROPIC_API_KEY docker compose up --build`. Open http://localhost:3000/api/status to see which mode is on (`{"aiKey": true}` or `false`).
+
 | Variable | Default | Purpose |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | — | Optional. Photo reading and free-form commands. |
