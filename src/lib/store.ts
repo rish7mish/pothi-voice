@@ -15,24 +15,30 @@ const DIR = path.resolve(process.env.DATA_DIR || "./data");
 const FILE = path.join(DIR, "pages.json");
 export const PHOTO_DIR = path.join(DIR, "photos");
 
-let cache: Page[] | null = null;
 // One write at a time; the app is used by one family, so a simple queue is enough.
 let queue: Promise<unknown> = Promise.resolve();
+// The first read (and the sample seed on a fresh folder) runs once, however many requests arrive together.
+let loading: Promise<Page[]> | null = null;
 
-async function load(): Promise<Page[]> {
-  if (cache) return cache;
-  try {
-    cache = JSON.parse(await fs.readFile(FILE, "utf8")) as Page[];
-  } catch {
-    cache = (samples as Page[]).map((p) => ({ ...p, createdAt: 0 }));
-    await save(cache);
-  }
-  return cache;
+function load(): Promise<Page[]> {
+  loading ??= (async () => {
+    try {
+      return JSON.parse(await fs.readFile(FILE, "utf8")) as Page[];
+    } catch {
+      const pages = (samples as Page[]).map((p) => ({ ...p, createdAt: 0 }));
+      await save(pages);
+      return pages;
+    }
+  })().catch((err) => {
+    loading = null; // let the next request try again
+    throw err;
+  });
+  return loading;
 }
 
 async function save(pages: Page[]) {
   await fs.mkdir(DIR, { recursive: true });
-  const tmp = `${FILE}.${process.pid}.tmp`;
+  const tmp = `${FILE}.${process.pid}.${randomUUID()}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(pages, null, 1));
   await fs.rename(tmp, FILE);
 }
