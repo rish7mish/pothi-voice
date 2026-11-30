@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { T, type Lang } from "@/lib/i18n";
 import { useVoice } from "@/lib/useVoice";
 
 /** Shrinks a phone photo to at most 2000px so uploads are quick on a home connection. */
@@ -17,7 +18,8 @@ async function shrink(file: File): Promise<Blob> {
 
 type Item = { id?: string; name: string; state: "sending" | "reading" | "ready" | "failed"; note?: string };
 
-export default function AddPage({ notebooks, aiKey }: { notebooks: string[]; aiKey: boolean }) {
+export default function AddPage({ notebooks, aiKey, lang }: { notebooks: string[]; aiKey: boolean; lang: Lang }) {
+  const t = T[lang];
   const [notebook, setNotebook] = useState(notebooks[notebooks.length - 1] ?? "मेरी कॉपी");
   const [items, setItems] = useState<Item[]>([]);
   const [mode, setMode] = useState<"photo" | "speak">("photo");
@@ -32,7 +34,7 @@ export default function AddPage({ notebooks, aiKey }: { notebooks: string[]; aiK
 
   async function add(file: File) {
     const index = items.length;
-    setItems((all) => [...all, { name: `फोटो ${index + 1}`, state: "sending" }]);
+    setItems((all) => [...all, { name: t.photoN(index + 1), state: "sending" }]);
     try {
       const fd = new FormData();
       fd.append("file", await shrink(file), "page.jpg");
@@ -40,13 +42,13 @@ export default function AddPage({ notebooks, aiKey }: { notebooks: string[]; aiK
       const r = await fetch("/api/pages", { method: "POST", body: fd });
       const page = await r.json();
       if (!r.ok) throw new Error(page.error);
-      set(index, { id: page.id, state: aiKey ? "reading" : "failed", note: aiKey ? undefined : "सेव हुई। AI key not set, इसलिए अभी पढ़ी नहीं गई।" });
+      set(index, { id: page.id, state: aiKey ? "reading" : "failed", note: aiKey ? undefined : t.savedNoKey });
       if (!aiKey) return;
       const read = await fetch(`/api/pages/${page.id}/read`, { method: "POST" });
       const j = await read.json().catch(() => ({}));
-      set(index, read.ok ? { state: "ready" } : { state: "failed", note: j.error ?? "पढ़ा नहीं गया" });
+      set(index, read.ok ? { state: "ready" } : { state: "failed", note: j.error ?? t.notRead });
     } catch (e) {
-      set(index, { state: "failed", note: (e as Error).message || "सेव नहीं हुई" });
+      set(index, { state: "failed", note: (e as Error).message || t.notSaved });
     }
   }
 
@@ -62,27 +64,27 @@ export default function AddPage({ notebooks, aiKey }: { notebooks: string[]; aiK
     const page = await r.json();
     if (r.ok) {
       setSpoken([]);
-      setItems((all) => [...all, { id: page.id, name: "बोला हुआ पन्ना", state: "ready" }]);
+      setItems((all) => [...all, { id: page.id, name: t.spokenPage, state: "ready" }]);
     }
   }
 
   return (
     <div className="add">
       <label className="nb">
-        कॉपी का नाम
+        {t.notebookName}
         <input value={notebook} onChange={(e) => setNotebook(e.target.value)} list="notebooks" />
         <datalist id="notebooks">{notebooks.map((n) => <option key={n} value={n} />)}</datalist>
       </label>
 
       <div className="tabs">
-        <button className={mode === "photo" ? "on" : ""} onClick={() => setMode("photo")}>📷 फोटो</button>
-        <button className={mode === "speak" ? "on" : ""} onClick={() => setMode("speak")}>🎙 बोलकर लिखें</button>
+        <button className={mode === "photo" ? "on" : ""} onClick={() => setMode("photo")}>{t.tabPhoto}</button>
+        <button className={mode === "speak" ? "on" : ""} onClick={() => setMode("speak")}>{t.tabSpeak}</button>
       </div>
 
       {mode === "photo" ? (
         <>
           <button className="snap" onClick={() => camera.current?.click()}>
-            <span>📷</span>फोटो खींचें
+            <span>📷</span>{t.takePhoto}
           </button>
           <input
             ref={camera}
@@ -96,11 +98,11 @@ export default function AddPage({ notebooks, aiKey }: { notebooks: string[]; aiK
               if (f) void add(f);
             }}
           />
-          {!aiKey && <p className="warn small">AI key not set: फोटो सेव होगी, पर पढ़ी तभी जाएगी जब key लगेगी।</p>}
+          {!aiKey && <p className="warn small">{t.noKeyAdd}</p>}
         </>
       ) : (
         <div className="dictate">
-          <p className="muted">पन्ना बोलकर लिखिए। हर बार रुकने पर नया पैराग्राफ बनेगा।</p>
+          <p className="muted">{t.dictateHint}</p>
           <button className={`mic ${voice.state === "listening" ? "on" : ""}`} onClick={() => (voice.active() ? voice.stop() : voice.begin())}>
             🎙
           </button>
@@ -108,7 +110,7 @@ export default function AddPage({ notebooks, aiKey }: { notebooks: string[]; aiK
             {spoken.map((s, i) => <p key={i}>{s}</p>)}
             {voice.interim && <p className="muted">{voice.interim}</p>}
           </div>
-          <button className="btn big ok" disabled={!spoken.length} onClick={saveSpoken}>✓ पन्ना सेव करें</button>
+          <button className="btn big ok" disabled={!spoken.length} onClick={saveSpoken}>{t.savePage}</button>
         </div>
       )}
 
@@ -117,10 +119,10 @@ export default function AddPage({ notebooks, aiKey }: { notebooks: string[]; aiK
           <li key={i}>
             <span>{it.name}</span>
             <span className={`chip ${it.state === "ready" ? "done" : it.state === "failed" ? "error" : "waiting"}`}>
-              {it.state === "sending" ? "सेव हो रही है…" : it.state === "reading" ? "पढ़ रहे हैं…" : it.state === "ready" ? "तैयार" : "रुका"}
+              {it.state === "sending" ? t.stSending : it.state === "reading" ? t.stReading : it.state === "ready" ? t.stReady : t.stFailed}
             </span>
             {it.note && <small className="muted">{it.note}</small>}
-            {it.id && it.state === "ready" && <Link href={`/pages/${it.id}`}>जाँचें →</Link>}
+            {it.id && it.state === "ready" && <Link href={`/pages/${it.id}`}>{t.check}</Link>}
           </li>
         ))}
       </ul>

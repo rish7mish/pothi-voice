@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { getLang } from "@/lib/lang";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,9 +9,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="hi">
+    <html lang={await getLang()}>
       <body>{children}</body>
     </html>
   );

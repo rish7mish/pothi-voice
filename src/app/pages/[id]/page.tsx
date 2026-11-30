@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LangSwitch from "@/components/LangSwitch";
 import Review from "@/components/Review";
 import Retry from "@/components/Retry";
 import { hasKey } from "@/lib/ai";
+import { T } from "@/lib/i18n";
+import { getLang } from "@/lib/lang";
 import { listPages } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function PageView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const lang = await getLang();
+  const t = T[lang];
   const pages = await listPages();
   const i = pages.findIndex((p) => p.id === id);
   if (i < 0) notFound();
@@ -17,17 +22,17 @@ export default async function PageView({ params }: { params: Promise<{ id: strin
     return (
       <main className="list">
         <header className="bar">
-          <Link href="/pages">← पन्ने</Link>
-          <h1>पन्ना अभी पढ़ा नहीं गया</h1>
-          <span />
+          <Link href="/pages">{t.pagesBack}</Link>
+          <h1>{t.notReadYet}</h1>
+          <LangSwitch lang={lang} />
         </header>
         {page.image && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="wait" src={page.image} alt="कॉपी के पन्ने की फोटो" />
+          <img className="wait" src={page.image} alt={t.photoAlt} />
         )}
-        <Retry id={page.id} error={page.error} />
+        <Retry id={page.id} error={page.error} lang={lang} />
       </main>
     );
   }
-  return <Review key={page.id} page={page} prevId={pages[i - 1]?.id ?? null} nextId={pages[i + 1]?.id ?? null} aiKey={hasKey()} />;
+  return <Review key={page.id} page={page} prevId={pages[i - 1]?.id ?? null} nextId={pages[i + 1]?.id ?? null} aiKey={hasKey()} lang={lang} />;
 }

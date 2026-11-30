@@ -1,9 +1,9 @@
 "use client";
 
-export default function PrintButton() {
+export default function PrintButton({ label }: { label: string }) {
   return (
     <button className="btn" onClick={() => window.print()}>
-      PDF / प्रिंट
+      {label}
     </button>
   );
 }

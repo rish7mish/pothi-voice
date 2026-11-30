@@ -6,8 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCommand } from "@/lib/commands";
 import { addNote, applyAction, type EditResult } from "@/lib/edit";
 import { looseKey } from "@/lib/hindi";
+import { HELP, T, type Lang } from "@/lib/i18n";
 import type { Action, Page, PageText } from "@/lib/types";
 import { useVoice } from "@/lib/useVoice";
+import LangSwitch from "./LangSwitch";
 
 type Pending =
   | { kind: "confirm"; result: Extract<EditResult, { kind: "confirm" }> }
@@ -24,12 +26,15 @@ export default function Review({
   prevId,
   nextId,
   aiKey,
+  lang,
 }: {
   page: Page;
   prevId: string | null;
   nextId: string | null;
   aiKey: boolean;
+  lang: Lang;
 }) {
+  const t = T[lang];
   const router = useRouter();
   const [text, setText] = useState<PageText>({ paras: page.paras, notes: page.notes, uncertain: page.uncertain });
   const [focus, setFocus] = useState<number | null>(page.paras.length === 1 ? 0 : null);
@@ -280,31 +285,32 @@ export default function Review({
   return (
     <main className="review">
       <header className="rhead">
-        <Link href="/pages" className="back">← पन्ने</Link>
+        <Link href="/pages" className="back">{t.pagesBack}</Link>
         <div className="rtitle">
           <b>{page.notebook}</b>
-          {page.pageNo ? ` · पन्ना ${page.pageNo}` : ""}
-          {status === "done" && <span className="chip ok">पूरा</span>}
+          {page.pageNo ? ` · ${t.pageN(page.pageNo)}` : ""}
+          {status === "done" && <span className="chip ok">{t.done}</span>}
         </div>
         <div className="rnav">
-          {prevId && <Link href={`/pages/${prevId}`} aria-label="पिछला पन्ना">‹</Link>}
-          {nextId && <Link href={`/pages/${nextId}`} aria-label="अगला पन्ना">›</Link>}
+          {prevId && <Link href={`/pages/${prevId}`} aria-label={t.prevPage}>‹</Link>}
+          {nextId && <Link href={`/pages/${nextId}`} aria-label={t.nextPage}>›</Link>}
+          <LangSwitch lang={lang} />
         </div>
       </header>
 
       <div className={`rbody ${page.image ? "" : "solo"}`}>
         {page.image && (
           <figure className="photo" ref={photoRef}>
-            <button type="button" onClick={() => setZoom(true)} aria-label="फोटो बड़ी करके देखें">
+            <button type="button" onClick={() => setZoom(true)} aria-label={t.enlargeLabel}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={page.image} alt="कॉपी के पन्ने की फोटो" />
-              <span className="zoomtag">⤢ बड़ा देखें</span>
+              <img src={page.image} alt={t.photoAlt} />
+              <span className="zoomtag">{t.enlarge}</span>
             </button>
           </figure>
         )}
         <section className="text">
           {page.title && <h2>{page.title}</h2>}
-          {text.paras.length === 0 && <p className="muted">इस पन्ने पर अभी कोई लिखावट नहीं है।</p>}
+          {text.paras.length === 0 && <p className="muted">{t.noText}</p>}
           {text.paras.map((p, i) => (
             <div
               key={i}
@@ -315,8 +321,8 @@ export default function Review({
               <p>
                 <Words text={p} glow={glow?.para === i ? glow.word : ""} uncertain={uncertainKeys} choose={pending?.kind === "choose" && pending.para === i ? pending.candidates : []} />
               </p>
-              {text.notes[i] && <aside className="note">अर्थ: {text.notes[i]}</aside>}
-              {note?.para === i && <aside className="note live">अर्थ: {note.words.join(" ") || "…"}</aside>}
+              {text.notes[i] && <aside className="note">{t.meaning} {text.notes[i]}</aside>}
+              {note?.para === i && <aside className="note live">{t.meaning} {note.words.join(" ") || "…"}</aside>}
             </div>
           ))}
         </section>
@@ -327,8 +333,8 @@ export default function Review({
           <div className="ask">
             {pending.kind === "confirm" ? (
               <>
-                <button className="btn big danger" onClick={() => void act({ type: "yes" })}>✓ हाँ, हटाओ</button>
-                <button className="btn big" onClick={() => void act({ type: "no" })}>✗ नहीं</button>
+                <button className="btn big danger" onClick={() => void act({ type: "yes" })}>{t.yesDelete}</button>
+                <button className="btn big" onClick={() => void act({ type: "no" })}>{t.no}</button>
               </>
             ) : (
               pending.candidates.map((c, i) => (
@@ -341,48 +347,54 @@ export default function Review({
         )}
         {showHelp && (
           <div className="helpcard" id="voice-help">
-            <div className="t">ऐसे बोलिए</div>
+            <div className="t">{t.helpTitle}</div>
             <ul>
-              <li>पैराग्राफ एक</li>
-              <li>करोणो की जगह करोड़ों लिखो</li>
-              <li>छठे पैराग्राफ का आखिरी वाक्य हटाओ</li>
-              <li>इसका अर्थ जोड़ो … बस</li>
-              <li>पढ़कर सुनाओ · वापस करो · अगला पन्ना · पूरा हुआ</li>
+              {HELP.map((h) => (
+                <li key={h.say}>
+                  <b lang="hi">{h.say}</b>
+                  {t.showRoman && <span className="roman"> “{h.roman}”</span>}
+                  <span className="gloss" lang="en"> — {h.does}</span>
+                </li>
+              ))}
             </ul>
-            {!aiKey && <p className="muted">AI key not set: ऊपर दिए वाक्य चलते हैं; खुली भाषा के आदेशों के लिए key चाहिए।</p>}
+            <p className="muted">{t.helpEnglish}</p>
+            {!aiKey && <p className="muted">{t.noKeyHelp}</p>}
           </div>
         )}
         {!started && !pending && (
           <div className="startwork">
             <button className="btn big ok" onClick={startWork}>
-              ▶ काम शुरू करें
+              {t.start}
             </button>
-            <span className="hint">फिर कहिए, जैसे: <b>पैराग्राफ एक</b></span>
+            <span className="hint">
+              {t.startHint} <b lang="hi">पैराग्राफ एक</b>
+              {t.showRoman && <span className="roman"> (“paragraph ek”)</span>}
+            </span>
           </div>
         )}
         <div className="voicerow">
           <button
             className={`mic ${listening ? "on" : ""} ${voice.state === "speaking" ? "talk" : ""}`}
             onClick={toggleMic}
-            aria-label={voice.active() ? "माइक बंद करें" : "माइक चालू करें"}
+            aria-label={voice.active() ? t.micOff : t.micOn}
           >
             {listening ? <Wave /> : voice.state === "speaking" ? <SpeakerIcon /> : <MicIcon />}
           </button>
           <div className="heard" aria-live="polite">
             <div className="label">
               {voice.state === "unsupported"
-                ? "इस ब्राउज़र में आवाज़ नहीं चलती। Chrome खोलिए।"
+                ? t.unsupported
                 : listening
                   ? note
-                    ? "अर्थ सुन रहे हैं… पूरा होने पर 'बस' कहिए"
-                    : "सुन रहे हैं…"
+                    ? t.listeningNote
+                    : t.listening
                   : voice.state === "speaking"
-                    ? "बोल रहे हैं…"
-                    : "माइक दबाइए और बोलिए"}
+                    ? t.speaking
+                    : t.idle}
             </div>
             {said ? <div className="said">{said}</div> : null}
-            <div className="line">सुना: {voice.interim || heard || "—"}</div>
-            {saveError && <div className="line warn">सेव नहीं हुआ, नेटवर्क देखिए। बदलाव इसी स्क्रीन पर हैं।</div>}
+            <div className="line">{t.heard} {voice.interim || heard || "—"}</div>
+            {saveError && <div className="line warn">{t.saveError}</div>}
           </div>
           <div className="side">
             <button
@@ -390,23 +402,23 @@ export default function Review({
               onClick={() => setShowHelp((s) => !s)}
               aria-expanded={showHelp}
               aria-controls="voice-help"
-              aria-label="क्या बोल सकते हैं?"
+              aria-label={t.whatToSay}
             >
               ?
             </button>
-            <button className="btn" disabled={!history.length} onClick={() => void act({ type: "undo" })} aria-label="वापस करें">
-              ↶<span className="bl"> वापस</span>
+            <button className="btn" disabled={!history.length} onClick={() => void act({ type: "undo" })} aria-label={t.undo}>
+              ↶<span className="bl">{t.undoShort}</span>
             </button>
-            <button className="btn ok" onClick={() => void act({ type: "done" })}>✓ पूरा</button>
+            <button className="btn ok" onClick={() => void act({ type: "done" })}>{t.doneBtn}</button>
           </div>
         </div>
       </footer>
 
       {zoom && page.image && (
-        <div className="zoom" role="dialog" aria-label="कॉपी के पन्ने की फोटो" onClick={() => setZoom(false)}>
-          <button className="close" onClick={() => setZoom(false)} aria-label="बंद करें">✕</button>
+        <div className="zoom" role="dialog" aria-label={t.photoAlt} onClick={() => setZoom(false)}>
+          <button className="close" onClick={() => setZoom(false)} aria-label={t.close}>✕</button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={page.image} alt="कॉपी के पन्ने की फोटो" />
+          <img src={page.image} alt={t.photoAlt} />
         </div>
       )}
     </main>

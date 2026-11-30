@@ -65,8 +65,20 @@ h1, h2, h3 { line-height: 1.25; font-weight: 600; }
 .chip.ready, .chip.waiting, .chip.warn { background: var(--warn-bg); color: var(--warn); }
 .chip.error { background: #f8dcd8; color: var(--bad); }
 
+/* Language switch: a small pill, top right on every screen. */
+.langswitch {
+  font: 600 15px var(--ui); padding: 5px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--line-strong); background: var(--card); color: var(--ink);
+}
+.langswitch:hover { background: var(--hover); }
+.home > .langswitch { position: absolute; top: 20px; right: 16px; }
+.barright { display: flex; align-items: center; gap: 12px; }
+.guide { font-size: 16px; color: var(--muted); margin: 8px 0 0; max-width: 640px; }
+.roman { color: var(--muted); font-size: 0.9em; }
+.gloss { color: var(--muted); font-size: 0.9em; }
+
 /* Home */
-.home { max-width: 960px; margin: 0 auto; padding: 40px 16px; }
+.home { max-width: 960px; margin: 0 auto; padding: 40px 16px; position: relative; }
 .home h1 { font-size: 56px; margin: 0; font-family: var(--serif); }
 .lead { color: var(--muted); margin-top: 4px; }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 32px 0; }
@@ -115,7 +127,8 @@ img.wait { max-width: 100%; max-height: 60vh; border-radius: 12px; display: bloc
 .rhead .back { color: var(--muted); text-decoration: none; }
 .rtitle { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rtitle b { color: var(--ink); font-weight: 600; }
-.rnav { display: flex; gap: 2px; }
+.rnav { display: flex; align-items: center; gap: 2px; flex: none; }
+.rnav .langswitch { margin-left: 8px; }
 .rnav a { font-size: 26px; line-height: 1; color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 999px; }
 .rnav a:hover { background: var(--hover); color: var(--ink); }
 

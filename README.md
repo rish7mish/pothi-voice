@@ -29,6 +29,30 @@ Open http://localhost:3000. No keys and no `.env` are needed: the app starts wit
 
 Voice input uses the browser's built-in speech recognition — use **Chrome** (desktop or Android) and allow the microphone. Localhost counts as a secure origin.
 
+### Try it in 2 minutes
+1. Open http://localhost:3000 in Chrome. Tap **English** (top right) if you'd like the screens in English.
+2. Click step **2. बोलकर जाँचें / Check by voice**. A real notebook page opens: photo on the left, text on the right.
+3. Tap the green **▶ काम शुरू करें / Start work** button and allow the microphone. The app says how many words it is unsure of, then listens.
+4. Say these, one at a time, and wait for each reply:
+
+| Say | Read it as | What happens |
+|---|---|---|
+| पैराग्राफ एक | *paragraph ek* | Paragraph 1 is selected (its number fills in) |
+| मनु की जगह मनू लिखो | *manu ki jagah manoo likho* | मनु becomes मनू, glows green and is said back |
+| वापस करो | *vaapas karo* | Undo |
+| दूसरा पैराग्राफ हटाओ, then नहीं | *doosra paragraph hatao*, then *nahin* | Paragraph 2 turns red and waits for a yes; "no" keeps it |
+| इसका अर्थ जोड़ो … (any sentence) … बस | *iska arth jodo* … *bas* | The sentence is saved as a note under the paragraph |
+| पूरा हुआ | *poora hua* | Page done; the next page opens |
+
+5. Open **किताब / Book** from the home page: the finished page is there with its note, ready to print as a PDF.
+
+Tap **?** on the review screen for the full list of commands. The demo video shows the same flow.
+
+### Languages
+- **Screens:** Hindi by default (for elders), or English with the switch at the top right. The choice is remembered.
+- **Voice:** the app always listens in Hindi (`hi-IN`) and speaks its replies in Hindi. Hindi, English and mixed sentences are understood; these work in English too: *undo*, *next page*, *previous page*, *done*, *read aloud*.
+- **Text:** pages are Devanagari, kept exactly as written. Other Indian languages are future work.
+
 ### Optional key
 Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` to enable:
 - reading **new** photographed pages (without a key the photo is saved and the page shows "key not set"), and
