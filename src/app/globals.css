@@ -133,12 +133,17 @@ img.wait { max-width: 100%; max-height: 60vh; border-radius: 12px; display: bloc
 }
 .text { padding: 28px 32px calc(var(--bar) + 40px); }
 .text h2 { font-family: var(--serif); font-weight: 500; font-size: 28px; margin: 0 0 18px; }
-.para { position: relative; padding: 8px 14px 8px 42px; margin: 0 0 6px; border-radius: 12px; border: 1px solid transparent; cursor: pointer; transition: background .2s, border-color .2s; }
+.para { position: relative; padding: 8px 14px 8px 56px; margin: 0 0 6px; border-radius: 12px; border: 1px solid transparent; cursor: pointer; transition: background .2s, border-color .2s; }
 .para:hover { background: var(--hover); }
 .para.focus { background: var(--card); border-color: var(--line-strong); }
 .para p { margin: 0; font-family: var(--serif); font-size: 21px; line-height: 1.9; }
-.pno { position: absolute; left: 12px; top: 15px; width: 20px; text-align: center; font-size: 13px; color: var(--muted); }
-.para.focus .pno { color: var(--ink); font-weight: 700; }
+/* Paragraph numbers: big enough to find at a glance; the selected one fills in. */
+.pno {
+  position: absolute; left: 12px; top: 12px; width: 32px; height: 32px; border-radius: 50%;
+  border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink);
+  font-size: 18px; font-weight: 700; line-height: 29px; text-align: center;
+}
+.para.focus .pno { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 mark { border-radius: 4px; padding: 0 2px; color: inherit; }
 mark.glow { background: var(--ok-bg); color: var(--ok); animation: glow 3s ease-out forwards; }
 @keyframes glow { from { background: var(--ok-flash); } to { background: var(--ok-bg); } }
@@ -168,8 +173,8 @@ mark.pick sup { font-weight: 700; padding-left: 2px; }
   .photo { position: static; height: auto; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow: hidden; }
   .photo img { height: 22vh; object-fit: cover; object-position: top; }
   .text { padding: 16px 12px calc(var(--bar) + 40px); }
-  .para { padding-left: 36px; }
-  .pno { left: 8px; }
+  .para { padding-left: 48px; }
+  .pno { left: 8px; top: 11px; width: 30px; height: 30px; line-height: 27px; font-size: 17px; }
   .para p { font-size: 20px; }
 }
 
